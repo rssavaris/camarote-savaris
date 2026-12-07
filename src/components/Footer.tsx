@@ -57,6 +57,7 @@ export default function Footer() {
         <div className="flex items-center justify-center gap-7 mb-6">
           {[
             { href: "/",          label: "Home" },
+            { href: "/programacao", label: "Programação" },
             { href: "/presentes", label: "Presentes" },
             { href: "/inscricao", label: "Inscrição" },
           ].map((l) => (
