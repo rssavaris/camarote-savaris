@@ -8,7 +8,7 @@ import TiltCard from "@/components/TiltCard";
 import { prefersReduced } from "@/lib/motion";
 
 const FRENTE = { src: "/img/abada-frente-v2.png", w: 702, h: 971, alt: "Abadá Camarote Savaris, frente" };
-const COSTAS = { src: "/img/abada-costas-v3.png", w: 635, h: 966, alt: "Abadá Camarote Savaris, costas, com os patrocinadores" };
+const COSTAS = { src: "/img/abada-costas-v4.png", w: 723, h: 1100, alt: "Abadá Camarote Savaris, costas, com os patrocinadores" };
 
 const SPARKS = [
   { top: "4%",  left: "6%",  c: "#ffd700", s: 14, d: 0 },
