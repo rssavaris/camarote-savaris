@@ -618,7 +618,7 @@ export default function InscricaoPage() {
                   />
                   <div className="flex-shrink-0 ml-2 flex w-28 sm:w-32 gap-1.5" style={{ filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.6))" }}>
                     <Image src="/img/abada-frente-v2.png" alt="Abadá Camarote Savaris, frente" width={702} height={971} sizes="64px" style={{ width: "50%", height: "auto" }} />
-                    <Image src="/img/abada-costas-v4.png" alt="Abadá Camarote Savaris, costas" width={723} height={1100} sizes="64px" style={{ width: "50%", height: "auto" }} />
+                    <Image src="/img/abada-costas-v5.png" alt="Abadá Camarote Savaris, costas" width={801} height={1100} sizes="64px" style={{ width: "50%", height: "auto" }} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-cinzel text-[10px] tracking-[0.18em] uppercase text-[rgba(255,230,153,0.80)] mb-0.5">
