@@ -1,10 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Sparkles, Heart, ArrowRight } from "lucide-react";
 import TiltCard from "@/components/TiltCard";
 import SplitReveal from "@/components/SplitReveal";
 import HeroSponsors from "@/components/HeroSponsors";
+import PixModal from "@/components/PixModal";
+import { PRESENTES as presentes, brl, type Presente } from "@/lib/presentes";
 
 // Paleta que os cards vão alternando
 const CORES = [
@@ -15,25 +18,8 @@ const CORES = [
   { accent: "#5CFF3A", border: "rgba(57,255,20,0.2)",   glow: "rgba(57,255,20,0.06)" },
 ];
 
-const presentes: { nome: string; preco: number; emoji: string; tipo: "PIX" | "Experiência"; descricao?: string }[] = [
-  { nome: "Não deixa o samba morrer, manda um Pix!", preco: 50, emoji: "🥁", tipo: "PIX" },
-  { nome: "Um vale pra eu acordar de bom humor nesse dia.", preco: 150, emoji: "☀️", tipo: "PIX" },
-  { nome: "Quer meu sorriso? Patrocina!", preco: 200, emoji: "😁", tipo: "PIX" },
-  { nome: "Patrocine o glitter do aniversariante!", preco: 350, emoji: "🌟", tipo: "PIX" },
-  { nome: "Bota glitter nessa desgraça, mana!", preco: 100, emoji: "✨", tipo: "PIX" },
-  { nome: "Kit paciência, porque a minha acabou.", preco: 150, emoji: "🧘", tipo: "PIX" },
-  { nome: "Vale 1 mês de terapia pra suportar os meses de preparativos.", preco: 480, emoji: "🛋️", tipo: "PIX" },
-  { nome: "Vale 1 hora de simpatia do aniversariante.", preco: 50, emoji: "😇", tipo: "PIX" },
-  { nome: "Bora maninha, mais brilho, por favor!", preco: 100, emoji: "💎", tipo: "PIX" },
-  { nome: "Maninho, ajuda aí com o chopp!", preco: 400, emoji: "🍺", tipo: "PIX" },
-  { nome: "Pedido para o DJ", preco: 50, emoji: "🎧", tipo: "Experiência", descricao: "Seu hit no set do DJ entre os shows." },
-  { nome: "Dedicatória no telão", preco: 200, emoji: "📺", tipo: "Experiência", descricao: "Sua mensagem aparece no telão durante a festa." },
-  { nome: "Chuva de glitter", preco: 150, emoji: "🎉", tipo: "Experiência", descricao: "Glitter sobre a galera no momento que você escolher." },
-];
-
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-
 export default function PresentesPage() {
+  const [escolhido, setEscolhido] = useState<{ p: Presente; accent: string } | null>(null);
   return (
     <div className="relative z-10 pt-24 sm:pt-28 pb-20 min-h-screen">
 
@@ -108,7 +94,7 @@ export default function PresentesPage() {
           {presentes.map((p, i) => {
             const c = CORES[i % CORES.length];
             return (
-              <TiltCard key={p.nome} max={6} className="rounded-2xl h-full">
+              <TiltCard key={p.id} max={6} className="rounded-2xl h-full">
                 <div
                   className="glass-card rounded-2xl h-full px-3 py-4 sm:p-5 flex flex-col items-center text-center gap-2 fade-up"
                   style={{
@@ -147,6 +133,7 @@ export default function PresentesPage() {
                     </span>
                     <button
                       type="button"
+                      onClick={() => setEscolhido({ p, accent: c.accent })}
                       className="w-full font-outfit text-[10px] tracking-[0.15em] uppercase py-2.5 rounded-full border transition-colors duration-300 hover:bg-[rgba(255,255,255,0.05)]"
                       style={{ borderColor: c.border, color: c.accent }}
                     >
@@ -160,6 +147,9 @@ export default function PresentesPage() {
         </div>
       </div>
 
+      {escolhido && (
+        <PixModal presente={escolhido.p} accent={escolhido.accent} onClose={() => setEscolhido(null)} />
+      )}
     </div>
   );
 }

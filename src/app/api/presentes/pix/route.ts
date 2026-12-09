@@ -1,0 +1,41 @@
+import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
+import { presentePorId } from "@/lib/presentes";
+import { criarPix, criarPixTeste, modoTeste, PREFIXO_REF } from "@/lib/mercadopago";
+
+export const dynamic = "force-dynamic";
+
+/** Gera o Pix de um presente. O valor sai da lista do servidor, nunca do navegador. */
+export async function POST(req: NextRequest) {
+  let corpo: Record<string, unknown> = {};
+  try {
+    corpo = await req.json();
+  } catch {
+    /* corpo inválido */
+  }
+  const presente = presentePorId(String(corpo.presenteId ?? ""));
+  const nome = String(corpo.nome ?? "").trim().slice(0, 80);
+  const email = String(corpo.email ?? "").trim().toLowerCase().slice(0, 120);
+  const mensagem = String(corpo.mensagem ?? "").trim().slice(0, 300);
+
+  if (!presente) return NextResponse.json({ erro: "Presente não encontrado." }, { status: 400 });
+  if (nome.length < 2) return NextResponse.json({ erro: "Coloca seu nome pra gente saber quem foi." }, { status: 400 });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ erro: "E-mail inválido." }, { status: 400 });
+
+  const valorCentavos = Math.round(presente.preco * 100);
+
+  if (modoTeste()) {
+    return NextResponse.json({ ...criarPixTeste(valorCentavos), teste: true, valor: presente.preco });
+  }
+
+  const r = await criarPix({
+    valorCentavos,
+    descricao: `Presente Camarote Savaris: ${presente.nome}`,
+    referencia: `${PREFIXO_REF}${presente.id}:${Date.now()}`,
+    idempotencia: randomUUID(),
+    pagador: { nome, email },
+    metadata: { presente_id: presente.id, presente: presente.nome, de: nome, mensagem },
+  });
+  if ("erro" in r) return NextResponse.json(r, { status: 502 });
+  return NextResponse.json({ ...r, teste: false, valor: presente.preco });
+}
