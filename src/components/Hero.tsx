@@ -11,7 +11,7 @@ import HeroSponsors from "@/components/HeroSponsors";
 const INFO_CARDS = [
   { value: "08",       label: "Fevereiro" },
   { value: "2027",     label: "Ano" },
-  { value: "15h",      label: "Horário" },
+  { value: "14h30",    label: "Horário" },
   { value: "Holanda do Vale", label: "Local · Embratel" },
 ];
 

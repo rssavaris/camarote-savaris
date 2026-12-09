@@ -11,7 +11,7 @@ import SponsorsSection from "@/components/SponsorsSection";
 import Lineup from "@/components/Lineup";
 import AbadaShowcase from "@/components/AbadaShowcase";
 
-const EVENT_DATE = new Date("2027-02-08T15:00:00");
+const EVENT_DATE = new Date("2027-02-08T14:30:00");
 
 function useCountdown(target: Date) {
   // Initialize to 0 — client-only calc via useEffect avoids SSR/client mismatch
@@ -106,7 +106,7 @@ function Countdown() {
           <div className="inline-flex items-center gap-2 glass-card rounded-full px-5 py-2.5" style={{ border: "1px solid rgba(201,168,76,0.18)" }}>
             <Calendar className="w-4 h-4 text-[#ff3399]" />
             <span className="font-outfit text-xs sm:text-sm tracking-widest uppercase text-[rgba(255,230,153,0.9)]">
-              08 de Fevereiro de 2027 · 15h
+              08 de Fevereiro de 2027 · 14h30
             </span>
           </div>
         </div>

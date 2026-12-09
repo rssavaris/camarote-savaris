@@ -14,4 +14,5 @@ export const SPONSORS: Sponsor[] = [
   { name: "Avatim",         src: "/img/patrocinadores/avatim.png",         w: 479, h: 421, show: 74 },
   { name: "Água Mineral Kaiary", src: "/img/patrocinadores/kaiary.png", w: 348, h: 157, show: 56 },
   { name: "Cakes Savaris",  src: "/img/patrocinadores/cakes-savaris.png", w: 752, h: 331, show: 62 },
+  { name: "Oca Wine",       src: "/img/patrocinadores/oca-wine.png",      w: 694, h: 480, show: 74 },
 ];

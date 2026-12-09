@@ -19,7 +19,7 @@ const presentes: { nome: string; preco: number; emoji: string; tipo: "PIX" | "Ex
   { nome: "Não deixa o samba morrer, manda um Pix!", preco: 50, emoji: "🥁", tipo: "PIX" },
   { nome: "Um vale pra eu acordar de bom humor nesse dia.", preco: 150, emoji: "☀️", tipo: "PIX" },
   { nome: "Quer meu sorriso? Patrocina!", preco: 200, emoji: "😁", tipo: "PIX" },
-  { nome: "Patrocine o glúteo do aniversariante!", preco: 350, emoji: "🍑", tipo: "PIX" },
+  { nome: "Patrocine o glitter do aniversariante!", preco: 350, emoji: "🌟", tipo: "PIX" },
   { nome: "Bota glitter nessa desgraça, mana!", preco: 100, emoji: "✨", tipo: "PIX" },
   { nome: "Kit paciência, porque a minha acabou.", preco: 150, emoji: "🧘", tipo: "PIX" },
   { nome: "Vale 1 mês de terapia pra suportar os meses de preparativos.", preco: 480, emoji: "🛋️", tipo: "PIX" },

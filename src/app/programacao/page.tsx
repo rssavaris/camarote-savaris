@@ -15,7 +15,7 @@ const CORES = [
 
 // Em ordem de horário
 const programacao: { hora: string; ate?: string; titulo: string; emoji: string; descricao: string }[] = [
-  { hora: "15h",    titulo: "Mesa de frios",         emoji: "🧀", descricao: "A partir das 15h, pra chegar beliscando." },
+  { hora: "14h30",  titulo: "Mesa de frios",         emoji: "🧀", descricao: "A partir das 14h30, pra chegar beliscando." },
   { hora: "15h30",  ate: "19h30", titulo: "Recreação com a Tia Keke", emoji: "🎈", descricao: "Diversão garantida pra criançada." },
   { hora: "17h",    ate: "23h",   titulo: "Bar aberto",            emoji: "🍹", descricao: "Abre às 17h e vai até as 23h." },
   { hora: "19h",    titulo: "Parabéns",              emoji: "🎂", descricao: "Hora de cantar e soprar as velinhas!" },
