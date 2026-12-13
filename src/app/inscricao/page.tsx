@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Sparkles, CheckCircle, AlertCircle, Upload, ChevronRight, Star, Shield, Shirt, MapPin, Clock, Users } from "lucide-react";
+import { Sparkles, CheckCircle, AlertCircle, Upload, ChevronRight, Star, Shield, Shirt, MapPin, Clock, Users, Baby, Plus, X } from "lucide-react";
 import HeroSponsors from "@/components/HeroSponsors";
 
 const TAMANHOS = ["P", "M", "G", "GG"] as const;
@@ -145,6 +145,8 @@ export default function InscricaoPage() {
   const [selfieFile, setSelfieFile] = useState<string>("");
   const [acompanhante, setAcompanhante] = useState<"" | "sim" | "nao">("");
   const [acTamanho,  setAcTamanho]  = useState<Tamanho | "">("");
+  const [criancas,   setCriancas]   = useState<"" | "sim" | "nao">("");
+  const [idades,     setIdades]     = useState<string[]>([""]);
 
   const set = (k: keyof FormData) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -206,9 +208,14 @@ export default function InscricaoPage() {
     acompanhante === "nao" ||
     (acompanhante === "sim" && !!form.acNome.trim() && form.acCpf.length === 14 && form.acWhatsapp.length >= 14 && !!acTamanho);
 
+  // não vai levar: passa direto; vai levar: idade de cada criança preenchida (0 a 17)
+  const criancasOk =
+    criancas === "nao" ||
+    (criancas === "sim" && idades.length > 0 && idades.every((i) => i !== "" && Number(i) >= 0 && Number(i) <= 17));
+
   const podeEnviar =
     !!form.nome.trim() && form.cpf.length === 14 && form.whatsapp.length >= 14 &&
-    !!form.email && !!tamanhoSel && enderecoOk && acompanhanteOk;
+    !!form.email && !!tamanhoSel && enderecoOk && acompanhanteOk && criancasOk;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -328,6 +335,7 @@ export default function InscricaoPage() {
                   { label: "Tamanho",  value: tamanhoSel },
                   { label: "Endereço", value: `${form.rua}, ${semNumero ? "s/n" : form.numero}${form.complemento ? ` · ${form.complemento}` : ""} — ${form.bairro}, ${form.cidade}/${form.uf}` },
                   { label: "Acompanhante", value: acompanhante === "sim" ? `${form.acNome} (${acTamanho})` : "Não" },
+                  { label: "Crianças", value: criancas === "sim" ? `${idades.length} (${idades.map((i) => `${i} ${i === "1" ? "ano" : "anos"}`).join(", ")})` : "Não" },
                   { label: "Status",   value: "Confirmado ✓", accent: true },
                 ].map(({ label, value, accent }) => (
                   <div key={label} className="flex justify-between items-center">
@@ -834,6 +842,97 @@ export default function InscricaoPage() {
                         ))}
                       </div>
                     </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Crianças */}
+              <div className="pt-2 space-y-4">
+                <div className="flex items-center gap-3">
+                  <Baby className="w-4 h-4 text-[#00d4ff]" style={{ filter: "drop-shadow(0 0 5px rgba(0,212,255,0.6))" }} />
+                  <span className="font-cinzel font-bold text-xs tracking-[0.2em] uppercase text-[#FFE699]">Crianças</span>
+                  <div className="flex-1 h-px" style={{ background: "linear-gradient(90deg, rgba(0,212,255,0.3), transparent)" }} />
+                </div>
+
+                <div>
+                  <p className={labelClass}>
+                    Vai levar criança? <span className="text-[#ff3399]">*</span>
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {([
+                      { v: "sim", label: "Sim, vou levar" },
+                      { v: "nao", label: "Não vou levar" },
+                    ] as const).map(({ v, label }) => (
+                      <button
+                        key={v}
+                        type="button"
+                        aria-pressed={criancas === v}
+                        onClick={() => setCriancas(v)}
+                        className="py-4 px-3 rounded-xl border font-outfit font-semibold text-sm transition-all duration-300"
+                        style={
+                          criancas === v
+                            ? { borderColor: "rgba(0,212,255,0.6)", color: "#00d4ff", background: "rgba(0,212,255,0.1)", boxShadow: "0 0 18px rgba(0,212,255,0.18)" }
+                            : { borderColor: "rgba(201,168,76,0.28)", color: "rgba(255,230,153,0.85)" }
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {criancas === "sim" && (
+                  <div
+                    className="rounded-2xl p-4 sm:p-5 space-y-3 fade-up"
+                    style={{ background: "rgba(0,212,255,0.04)", border: "1px solid rgba(0,212,255,0.2)" }}
+                  >
+                    <p className="font-outfit text-xs text-[rgba(255,230,153,0.8)]">
+                      Coloca a idade de cada criança (tem Bloquinho Kids das 15h30 às 19h30!).
+                    </p>
+                    {idades.map((idade, i) => (
+                      <div key={i} className="flex items-end gap-2.5">
+                        <div className="flex-1">
+                          <label className={labelClass} htmlFor={`campo-crianca-${i}`}>
+                            Idade da {i + 1}ª criança <span className="text-[#ff3399]">*</span>
+                          </label>
+                          <input
+                            id={`campo-crianca-${i}`}
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={17}
+                            value={idade}
+                            onChange={(e) => {
+                              const v = e.target.value.replace(/\D/g, "").slice(0, 2);
+                              setIdades((l) => l.map((x, j) => (j === i ? v : x)));
+                            }}
+                            placeholder="Idade em anos (0 a 17)"
+                            required
+                            className={inpClass}
+                          />
+                        </div>
+                        {idades.length > 1 && (
+                          <button
+                            type="button"
+                            aria-label={`Remover ${i + 1}ª criança`}
+                            onClick={() => setIdades((l) => l.filter((_, j) => j !== i))}
+                            className="h-[58px] w-12 flex items-center justify-center rounded-xl border border-[rgba(201,168,76,0.28)] text-[rgba(255,230,153,0.7)] hover:text-[#ff3399]"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    {idades.length < 6 && (
+                      <button
+                        type="button"
+                        onClick={() => setIdades((l) => [...l, ""])}
+                        className="inline-flex items-center gap-2 font-outfit text-xs tracking-[0.15em] uppercase px-4 py-2.5 rounded-full border"
+                        style={{ borderColor: "rgba(0,212,255,0.4)", color: "#00d4ff" }}
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Adicionar outra criança
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
