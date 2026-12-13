@@ -41,3 +41,6 @@ Thumbs.db
 
 # Data store (local dev only)
 src/lib/confirmations.json
+
+# Inscricoes de teste (local)
+.data/

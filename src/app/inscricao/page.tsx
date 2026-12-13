@@ -143,6 +143,8 @@ export default function InscricaoPage() {
   const [status,     setStatus]     = useState<"idle" | "loading" | "success" | "error">("idle");
   const [tamanhoSel, setTamanhoSel] = useState<Tamanho | "">("");
   const [selfieFile, setSelfieFile] = useState<string>("");
+  const [selfieDado, setSelfieDado] = useState<string>(""); // foto já reduzida (data URL JPEG)
+  const [erroEnvio,  setErroEnvio]  = useState<string>("");
   const [acompanhante, setAcompanhante] = useState<"" | "sim" | "nao">("");
   const [acTamanho,  setAcTamanho]  = useState<Tamanho | "">("");
   const [criancas,   setCriancas]   = useState<"" | "sim" | "nao">("");
@@ -217,12 +219,58 @@ export default function InscricaoPage() {
     !!form.nome.trim() && form.cpf.length === 14 && form.whatsapp.length >= 14 &&
     !!form.email && !!tamanhoSel && enderecoOk && acompanhanteOk && criancasOk;
 
+  // reduz a selfie no próprio celular (máx. 480px, JPEG) antes de enviar
+  async function lerSelfie(arq: File | undefined) {
+    if (!arq) return;
+    setSelfieFile(arq.name);
+    try {
+      const url = URL.createObjectURL(arq);
+      const img = await new Promise<HTMLImageElement>((ok, falha) => {
+        const im = new window.Image();
+        im.onload = () => ok(im);
+        im.onerror = falha;
+        im.src = url;
+      });
+      const esc = Math.min(1, 480 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * esc);
+      c.height = Math.round(img.height * esc);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      setSelfieDado(c.toDataURL("image/jpeg", 0.82));
+    } catch {
+      setSelfieDado("");
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!podeEnviar) return;
     setStatus("loading");
-    await new Promise((r) => setTimeout(r, 1200));
-    setStatus("success");
+    setErroEnvio("");
+    try {
+      const r = await fetch("/api/inscricao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          tamanho: tamanhoSel,
+          numero: semNumero ? "s/n" : form.numero,
+          acompanhante:
+            acompanhante === "sim"
+              ? { nome: form.acNome, cpf: form.acCpf, whatsapp: form.acWhatsapp, tamanho: acTamanho }
+              : null,
+          criancas: criancas === "sim" ? idades.map(Number) : [],
+          selfie: selfieDado || null,
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.erro || "Erro ao enviar. Tente novamente.");
+      setStatus("success");
+    } catch (err) {
+      setErroEnvio(err instanceof Error ? err.message : "Erro ao enviar. Tente novamente.");
+      setStatus("error");
+    }
   }
 
   // campos grandes pra ler bem no celular (16px também evita o zoom automático do iPhone)
@@ -359,6 +407,7 @@ export default function InscricaoPage() {
                 setSemNumero(false);
                 setTamanhoSel("");
                 setSelfieFile("");
+                setSelfieDado("");
                 setAcompanhante("");
                 setAcTamanho("");
               }}
@@ -702,7 +751,7 @@ export default function InscricaoPage() {
                     type="file"
                     accept="image/*"
                     className="absolute inset-0 opacity-0 cursor-pointer"
-                    onChange={(e) => setSelfieFile(e.target.files?.[0]?.name ?? "")}
+                    onChange={(e) => lerSelfie(e.target.files?.[0])}
                   />
                   {selfieFile ? (
                     <div className="flex items-center justify-center gap-2">
@@ -941,7 +990,7 @@ export default function InscricaoPage() {
               {status === "error" && (
                 <div className="flex items-center gap-2 text-[#ff3399] text-sm">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                  <span className="font-outfit">Erro ao enviar. Tente novamente.</span>
+                  <span className="font-outfit">{erroEnvio || "Erro ao enviar. Tente novamente."}</span>
                 </div>
               )}
 
