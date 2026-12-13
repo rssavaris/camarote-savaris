@@ -7,8 +7,9 @@ import Reveal from "@/components/Reveal";
 
 type Atracao = {
   papel: string;
-  inicio: string;
-  fim: string;
+  inicio?: string; // sem horário (ex.: DJ ainda sem hora fechada) a pílula some
+  fim?: string;
+  banda?: boolean;
   nome: string;
   cor: string;
   // logo: arquivo PNG (silhueta) usado como máscara do dourado; a proporção vem do arquivo, nunca estica
@@ -17,13 +18,17 @@ type Atracao = {
 
 const ATRACOES: Atracao[] = [
   {
-    papel: "Abertura", inicio: "15h", fim: "17h", nome: "Viviane Silva", cor: "#ff3399",
+    papel: "Abertura", inicio: "15h", fim: "17h", nome: "Viviane Silva", cor: "#ff3399", banda: true,
     logo: { src: "/img/lineup/viviane-silva.png", w: 700, h: 178, altura: "clamp(46px, 12vw, 84px)" },
   },
-  { papel: "No palco", inicio: "17h30", fim: "20h", nome: "Alexsa Matos", cor: "#ffd700" },
+  { papel: "No palco", inicio: "17h30", fim: "20h", nome: "Alexsa Matos", cor: "#ffd700", banda: true },
   {
-    papel: "Encerramento", inicio: "20h30", fim: "23h", nome: "Edineide Sousa", cor: "#00d4ff",
+    papel: "No palco", inicio: "20h30", fim: "23h", nome: "Edineide Sousa", cor: "#00d4ff", banda: true,
     logo: { src: "/img/lineup/edineide-souza.png", w: 520, h: 397, altura: "clamp(104px, 28vw, 168px)" },
+  },
+  {
+    papel: "Encerramento", nome: "DJ Calcinha", cor: "#b49cff",
+    logo: { src: "/img/lineup/dj-calcinha.png", w: 707, h: 257, altura: "clamp(64px, 17vw, 112px)" },
   },
 ];
 
@@ -99,7 +104,7 @@ export default function Lineup() {
           style={{ textShadow: "0 0 30px rgba(255,215,0,0.2)" }}
         />
         <p className="font-cormorant italic text-lg sm:text-xl" style={{ color: "rgba(255,230,153,0.85)" }}>
-          Segunda-feira, 08 de fevereiro · 3 shows ao vivo
+          Segunda-feira, 08 de fevereiro · 3 shows ao vivo + DJ
         </p>
 
         <Divisor />
@@ -113,9 +118,12 @@ export default function Lineup() {
                 </p>
                 <h3 className="sr-only">{a.nome}</h3>
                 <Nome a={a} />
-                <p className="font-dancing text-xl sm:text-2xl mt-3" style={{ color: "rgba(255,230,153,0.9)" }}>
-                  e banda
-                </p>
+                {a.banda && (
+                  <p className="font-dancing text-xl sm:text-2xl mt-3" style={{ color: "rgba(255,230,153,0.9)" }}>
+                    e banda
+                  </p>
+                )}
+                {a.inicio && (
                 <p
                   className="mt-4 inline-flex items-center gap-2.5 rounded-full px-5 py-2 font-outfit font-semibold text-xs sm:text-sm tracking-[0.25em] uppercase"
                   style={{
@@ -129,6 +137,7 @@ export default function Lineup() {
                   <span style={{ color: a.cor }}>—</span>
                   {a.fim}
                 </p>
+                )}
               </article>
             </Reveal>
             {i < ATRACOES.length - 1 && <Divisor />}

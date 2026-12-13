@@ -15,11 +15,22 @@ const CORES = [
 
 // Em ordem de horário
 const programacao: { hora: string; ate?: string; titulo: string; emoji: string; descricao: string }[] = [
-  { hora: "14h30",  titulo: "Mesa de frios",         emoji: "🧀", descricao: "A partir das 14h30, pra chegar beliscando." },
-  { hora: "15h30",  ate: "19h30", titulo: "Recreação com a Tia Keke", emoji: "🎈", descricao: "Diversão garantida pra criançada." },
-  { hora: "17h",    ate: "23h",   titulo: "Bar aberto",            emoji: "🍹", descricao: "Abre às 17h e vai até as 23h." },
-  { hora: "19h",    titulo: "Parabéns",              emoji: "🎂", descricao: "Hora de cantar e soprar as velinhas!" },
-  { hora: "19h",    titulo: "Gelateria",             emoji: "🍨", descricao: "Abre às 19h pra refrescar a folia." },
+  { hora: "15h",    titulo: "Início dos shows",                 emoji: "🎤", descricao: "Abertura com Viviane Silva e banda." },
+  { hora: "15h",    titulo: "Mesa de frios Cakes Savaris",      emoji: "🧀", descricao: "A partir das 15h, pra chegar beliscando." },
+  { hora: "15h30",  ate: "19h30", titulo: "Bloquinho Kids",     emoji: "🎈", descricao: "Folia garantida pra criançada." },
+  { hora: "17h",    ate: "23h",   titulo: "Bar aberto",         emoji: "🍹", descricao: "Abre às 17h e vai até as 23h." },
+  { hora: "17h",    titulo: "Gelateria",                        emoji: "🍨", descricao: "Abre às 17h pra refrescar a folia." },
+  { hora: "19h",    titulo: "Parabéns",                         emoji: "🎂", descricao: "Hora de cantar e soprar as velinhas!" },
+  { hora: "19h",    titulo: "Bolos e doces Cakes Savaris",      emoji: "🍰", descricao: "A partir das 19h, pra adoçar a noite." },
+];
+
+const extras: { titulo: string; emoji: string }[] = [
+  { titulo: "Cabine de fotos",         emoji: "📸" },
+  { titulo: "Brinde Oca Wine",         emoji: "🍷" },
+  { titulo: "Muito leque pra bater",   emoji: "🪭" },
+  { titulo: "Pulseiras coloridas",     emoji: "🌈" },
+  { titulo: "Óculos com LED",          emoji: "🕶️" },
+  { titulo: "Glitter à vontade",       emoji: "✨" },
 ];
 
 export default function ProgramacaoPage() {
@@ -92,6 +103,33 @@ export default function ProgramacaoPage() {
             );
           })}
         </ol>
+
+        {/* Ainda teremos */}
+        <div className="mt-14 text-center">
+          <div className="section-label gold mb-5">
+            <span className="font-outfit text-[9px] tracking-[0.45em] uppercase text-[rgba(255,215,0,0.78)]">
+              Ainda teremos
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            {extras.map((e, i) => {
+              const c = CORES[i % CORES.length];
+              return (
+                <div
+                  key={e.titulo}
+                  className="glass-card rounded-2xl px-3 py-4 flex flex-col items-center gap-2 fade-up"
+                  style={{ border: `1px solid ${c.border}`, boxShadow: `0 0 22px ${c.glow}`, animationDelay: `${i * 0.05}s` }}
+                >
+                  <span className="text-2xl sm:text-3xl select-none">{e.emoji}</span>
+                  <span className="font-outfit font-semibold text-sm leading-snug" style={{ color: c.accent }}>{e.titulo}</span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="font-dancing text-2xl sm:text-3xl rainbow-text mt-8">
+            Afinal, a vida sem brilho é sem graça!
+          </p>
+        </div>
 
         <div className="text-center mt-12">
           <Link href="/inscricao" className="cta-rainbow inline-flex items-center gap-2 px-8 py-4 rounded-full">
