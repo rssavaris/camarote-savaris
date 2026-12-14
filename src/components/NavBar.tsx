@@ -11,7 +11,6 @@ const links = [
   { href: "/programacao", label: "Programação" },
   { href: "/presentes", label: "Presentes" },
   { href: "/inscricao", label: "Inscrição" },
-  { href: "/admin",     label: "Admin", admin: true },
 ];
 
 export default function NavBar() {
@@ -65,9 +64,6 @@ export default function NavBar() {
                   pathname === l.href
                     ? "text-[#FFE699] font-semibold"
                     : "text-[rgba(255,230,153,0.80)] hover:text-[rgba(255,230,153,0.9)]",
-                  l.admin
-                    ? "border border-[rgba(201,168,76,0.18)] hover:border-[rgba(201,168,76,0.45)] ml-2"
-                    : "",
                 ].join(" ")}
                 style={
                   pathname === l.href
@@ -137,11 +133,6 @@ export default function NavBar() {
               ].join(" ")}
             >
               <span>{l.label}</span>
-              {l.admin && (
-                <span className="text-[8px] px-1.5 py-0.5 rounded border border-[rgba(201,168,76,0.18)] text-[rgba(201,168,76,0.45)]">
-                  WP
-                </span>
-              )}
             </Link>
           ))}
         </div>
