@@ -27,6 +27,8 @@ export const modoTeste = () => !tokenMP() && process.env.NODE_ENV !== "productio
 export function urlDoAviso(): string | undefined {
   const manual = String(process.env.PRESENTES_WEBHOOK_URL ?? "").trim();
   if (manual) return manual;
+  const site = String(process.env.SITE_URL ?? "").trim().replace(/\/+$/, "");
+  if (site.startsWith("https://")) return `${site}/api/presentes/webhook`;
   const dominio = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   return dominio ? `https://${dominio}/api/presentes/webhook` : undefined;
 }

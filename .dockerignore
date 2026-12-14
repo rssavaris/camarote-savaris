@@ -1,0 +1,10 @@
+node_modules
+.next
+.data
+storage
+.vercel
+.env*
+.git
+.claude
+camarote-savaris
+img

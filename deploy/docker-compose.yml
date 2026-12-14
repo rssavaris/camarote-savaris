@@ -1,0 +1,28 @@
+# Fica em /opt/camarote-savaris na VPS. O código vai para ./app (deploy.sh); as inscrições
+# ficam em ./storage (NUNCA apagar: é o único lugar onde os dados existem).
+# O Caddy de /opt/nucleo é a borda (HTTPS) e alcança este contêiner pela rede "edge".
+services:
+  site:
+    build:
+      context: ./app
+    image: camarote-savaris:local
+    container_name: camarote-savaris
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      INSCRICOES_DIR: /data
+    volumes:
+      - ./storage:/data
+    networks:
+      - edge
+    mem_limit: 1g
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+networks:
+  edge:
+    external: true

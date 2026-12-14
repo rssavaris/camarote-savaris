@@ -7,8 +7,9 @@ import path from "node:path";
  *
  * Na Vercel: Upstash Redis (Vercel → Storage → Upstash for Redis → Connect). A integração
  * cria sozinha KV_REST_API_URL e KV_REST_API_TOKEN (ou UPSTASH_REDIS_REST_URL / _TOKEN).
- * No computador, sem essas variáveis: arquivo .data/inscricoes.json (fora do git), só pra testar.
- * Em produção sem banco configurado, salvar falha com erro (nunca finge que salvou).
+ * Servidor próprio: INSCRICOES_DIR=/caminho/persistente → arquivo inscricoes.json nessa pasta.
+ * No computador, sem nada disso: arquivo .data/inscricoes.json (fora do git), só pra testar.
+ * Em produção sem nenhum dos dois, salvar falha com erro (nunca finge que salvou).
  *
  * Chave de cada inscrição = CPF só com números (o mesmo CPF não se inscreve duas vezes).
  * A selfie fica separada (hash "selfies") pra lista do admin carregar leve.
@@ -38,7 +39,9 @@ export interface Inscricao {
 const URL_KV = () => String(process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL ?? "").trim();
 const TOKEN_KV = () => String(process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN ?? "").trim();
 const temRedis = () => !!URL_KV() && !!TOKEN_KV();
-export const armazenamentoPronto = () => temRedis() || process.env.NODE_ENV !== "production";
+const DIR_ARQ = () => String(process.env.INSCRICOES_DIR ?? "").trim();
+const arquivoOk = () => !!DIR_ARQ() || process.env.NODE_ENV !== "production";
+export const armazenamentoPronto = () => temRedis() || arquivoOk();
 
 async function redis(cmd: (string | number)[]): Promise<unknown> {
   const r = await fetch(URL_KV(), {
@@ -53,19 +56,29 @@ async function redis(cmd: (string | number)[]): Promise<unknown> {
   return j.result;
 }
 
-/* ---- arquivo local (só fora de produção) ---- */
-const ARQ = path.join(process.cwd(), ".data", "inscricoes.json");
+/* ---- arquivo (INSCRICOES_DIR no servidor, ou .data/ no computador) ---- */
+const arq = () => path.join(DIR_ARQ() || path.join(process.cwd(), ".data"), "inscricoes.json");
+// uma gravação por vez, pra duas inscrições simultâneas não se sobrescreverem
+let fila: Promise<unknown> = Promise.resolve();
+function emFila<T>(f: () => Promise<T>): Promise<T> {
+  const p = fila.then(f, f);
+  fila = p.catch(() => undefined);
+  return p;
+}
 type Local = { inscricoes: Record<string, Inscricao>; selfies: Record<string, string> };
 async function lerLocal(): Promise<Local> {
   try {
-    return JSON.parse(await fs.readFile(ARQ, "utf-8")) as Local;
-  } catch {
-    return { inscricoes: {}, selfies: {} };
+    return JSON.parse(await fs.readFile(arq(), "utf-8")) as Local;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return { inscricoes: {}, selfies: {} };
+    throw e; // arquivo corrompido: falha em vez de apagar o que já tinha
   }
 }
 async function gravarLocal(d: Local) {
-  await fs.mkdir(path.dirname(ARQ), { recursive: true });
-  await fs.writeFile(ARQ, JSON.stringify(d, null, 2), "utf-8");
+  const f = arq();
+  await fs.mkdir(path.dirname(f), { recursive: true });
+  await fs.writeFile(`${f}.tmp`, JSON.stringify(d), "utf-8");
+  await fs.rename(`${f}.tmp`, f); // troca atômica: nunca fica meio gravado
 }
 
 /** Grava; devolve false se o CPF já estava inscrito. */
@@ -76,13 +89,15 @@ export async function salvarInscricao(i: Inscricao, selfie: string | null): Prom
     if (novo && selfie) await redis(["HSET", "selfies", chave, selfie]);
     return novo;
   }
-  if (process.env.NODE_ENV === "production") throw new Error("banco não configurado");
-  const d = await lerLocal();
-  if (d.inscricoes[chave]) return false;
-  d.inscricoes[chave] = i;
-  if (selfie) d.selfies[chave] = selfie;
-  await gravarLocal(d);
-  return true;
+  if (!arquivoOk()) throw new Error("banco não configurado");
+  return emFila(async () => {
+    const d = await lerLocal();
+    if (d.inscricoes[chave]) return false;
+    d.inscricoes[chave] = i;
+    if (selfie) d.selfies[chave] = selfie;
+    await gravarLocal(d);
+    return true;
+  });
 }
 
 export async function listarInscricoes(): Promise<Inscricao[]> {
