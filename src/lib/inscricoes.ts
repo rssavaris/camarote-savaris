@@ -124,3 +124,9 @@ export function senhaAdminOk(senha: string | null): boolean {
   if (!certa) return process.env.NODE_ENV !== "production";
   return senha === certa;
 }
+
+/** Senha só de avisos (AVISOS_SENHA): liga/desliga a notificação, sem ver dado nenhum. A do admin também vale. */
+export function senhaAvisosOk(senha: string | null): boolean {
+  const certa = String(process.env.AVISOS_SENHA ?? "").trim();
+  return (!!certa && senha === certa) || senhaAdminOk(senha);
+}

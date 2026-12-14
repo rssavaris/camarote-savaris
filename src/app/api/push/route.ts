@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { senhaAdminOk } from "@/lib/inscricoes";
+import { senhaAvisosOk } from "@/lib/inscricoes";
 import { assinarPush, avisarAdmin, cancelarPush, chavePublicaPush, pushPronto } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export async function GET() {
 
 /** Ativa este aparelho (precisa da senha do admin). Com {teste:true}, só manda um aviso de teste. */
 export async function POST(req: NextRequest) {
-  if (!senhaAdminOk(req.headers.get("x-admin-senha"))) return NextResponse.json({ erro: "Senha incorreta." }, { status: 401 });
+  if (!senhaAvisosOk(req.headers.get("x-admin-senha"))) return NextResponse.json({ erro: "Senha incorreta." }, { status: 401 });
   const b = (await req.json().catch(() => ({}))) as { teste?: boolean; assinatura?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } } };
   if (b.teste) {
     await avisarAdmin({ titulo: "Notificações ligadas ✨", texto: "Você vai receber aqui as inscrições e os presentes.", tag: "teste" });
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
 
 /** Desliga este aparelho. */
 export async function DELETE(req: NextRequest) {
-  if (!senhaAdminOk(req.headers.get("x-admin-senha"))) return NextResponse.json({ erro: "Senha incorreta." }, { status: 401 });
+  if (!senhaAvisosOk(req.headers.get("x-admin-senha"))) return NextResponse.json({ erro: "Senha incorreta." }, { status: 401 });
   const b = (await req.json().catch(() => ({}))) as { endpoint?: string };
   if (b.endpoint) await cancelarPush(b.endpoint);
   return NextResponse.json({ ok: true });

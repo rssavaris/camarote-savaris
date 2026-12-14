@@ -78,7 +78,7 @@ export default function AvisosAdmin({ senha }: { senha: string }) {
   const texto: Record<Estado, string> = {
     carregando: "Verificando notificações...",
     "sem-suporte": "Este navegador não recebe notificações.",
-    "ios-instalar": "No iPhone: toque em Compartilhar → “Adicionar à Tela de Início”, abra o app Camarote e ative aqui.",
+    "ios-instalar": "No iPhone: toque em Compartilhar → “Adicionar à Tela de Início”, abra o app que apareceu e ative aqui.",
     negado: "Notificações bloqueadas. Libere nas configurações do navegador para este site.",
     desligado: "Receba um aviso no celular a cada inscrição nova e presente pago.",
     ligado: "Notificações ligadas neste aparelho.",
