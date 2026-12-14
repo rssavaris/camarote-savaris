@@ -6,9 +6,15 @@ export interface Presente {
   emoji: string;
   tipo: "PIX" | "Experiência";
   descricao?: string;
+  livre?: boolean; // a pessoa escolhe o valor (preco é ignorado)
 }
 
+/** Limites do presente de valor livre, conferidos também no servidor. */
+export const VALOR_MIN = 1;
+export const VALOR_MAX = 10000;
+
 export const PRESENTES: Presente[] = [
+  { id: "coracao",      nome: "Pix do coração", preco: 0, emoji: "❤️", tipo: "PIX", descricao: "Você escolhe o valor, do tamanho do seu carinho.", livre: true },
   { id: "samba",        nome: "Não deixa o samba morrer, manda um Pix!", preco: 50, emoji: "🥁", tipo: "PIX" },
   { id: "bom-humor",    nome: "Um vale pra eu acordar de bom humor nesse dia.", preco: 150, emoji: "☀️", tipo: "PIX" },
   { id: "sorriso",      nome: "Quer meu sorriso? Patrocina!", preco: 200, emoji: "😁", tipo: "PIX" },

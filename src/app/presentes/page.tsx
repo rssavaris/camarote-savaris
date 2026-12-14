@@ -126,10 +126,10 @@ export default function PresentesPage() {
 
                   <div className="mt-auto pt-2 w-full flex flex-col items-center gap-2.5">
                     <span
-                      className="font-cinzel text-xl sm:text-2xl font-black whitespace-nowrap"
+                      className={`font-cinzel font-black whitespace-nowrap ${p.livre ? "text-sm sm:text-base leading-[1.75rem] sm:leading-8" : "text-xl sm:text-2xl"}`}
                       style={{ color: c.accent, textShadow: `0 0 14px ${c.glow}` }}
                     >
-                      {brl(p.preco)}
+                      {p.livre ? "Você escolhe" : brl(p.preco)}
                     </span>
                     <button
                       type="button"

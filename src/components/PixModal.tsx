@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { createPortal } from "react-dom";
 import { X, Copy, Check, Loader2, PartyPopper, FlaskConical, QrCode } from "lucide-react";
-import { brl, type Presente } from "@/lib/presentes";
+import { brl, VALOR_MAX, VALOR_MIN, type Presente } from "@/lib/presentes";
 
 type Pix = { id: string; qrCode: string | null; qrCodeBase64: string | null; teste: boolean; valor: number };
 type Etapa = "dados" | "pix" | "pago" | "expirado";
@@ -18,6 +18,7 @@ export default function PixModal({ presente, accent, onClose }: { presente: Pres
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [mensagem, setMensagem] = useState("");
+  const [valorTxt, setValorTxt] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [pix, setPix] = useState<Pix | null>(null);
@@ -58,12 +59,19 @@ export default function PixModal({ presente, accent, onClose }: { presente: Pres
   async function gerar(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
+    // "1.234,56", "50,5" e "50.5" valem; ponto com 3 dígitos depois é milhar
+    const t = valorTxt.trim();
+    const valor = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : /\.\d{3}$/.test(t) ? t.replace(/\./g, "") : t);
+    if (presente.livre) {
+      if (!Number.isFinite(valor) || valor < VALOR_MIN) return setErro("O valor mínimo é R$ 1,00.");
+      if (valor > VALOR_MAX) return setErro("O valor máximo é R$ 10.000,00.");
+    }
     setCarregando(true);
     try {
       const r = await fetch("/api/presentes/pix", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ presenteId: presente.id, nome, email, mensagem }),
+        body: JSON.stringify({ presenteId: presente.id, nome, email, mensagem, valor: presente.livre ? valor : undefined }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.erro || "Não deu pra gerar o Pix.");
@@ -105,10 +113,32 @@ export default function PixModal({ presente, accent, onClose }: { presente: Pres
 
         <div className="text-4xl mb-2 select-none">{presente.emoji}</div>
         <h2 className="font-outfit font-semibold text-base sm:text-lg leading-snug text-[#FFE699] px-4">{presente.nome}</h2>
-        <p className="font-cinzel font-black text-2xl mt-1 mb-5" style={{ color: accent }}>{brl(presente.preco)}</p>
+        {presente.livre && !pix ? (
+          <p className="font-outfit text-xs mt-1 mb-5 text-[rgba(255,230,153,0.75)]">{presente.descricao}</p>
+        ) : (
+          <p className="font-cinzel font-black text-2xl mt-1 mb-5" style={{ color: accent }}>{brl(pix?.valor ?? presente.preco)}</p>
+        )}
 
         {etapa === "dados" && (
           <form onSubmit={gerar} className="space-y-3 text-left">
+            {presente.livre && (
+              <div>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-cinzel font-black text-lg" style={{ color: accent }}>R$</span>
+                  <input
+                    className={`${campo} pl-12 font-cinzel font-black text-lg`}
+                    style={{ color: accent }}
+                    placeholder="0,00"
+                    inputMode="decimal"
+                    value={valorTxt}
+                    onChange={(e) => setValorTxt(e.target.value.replace(/[^\d,.]/g, "").slice(0, 10))}
+                    required
+                    aria-label="Valor do presente em reais"
+                  />
+                </div>
+                <p className="font-outfit text-[10px] text-[rgba(255,230,153,0.6)] mt-1 ml-1">Mínimo R$ 1,00</p>
+              </div>
+            )}
             <input className={campo} placeholder="Seu nome" value={nome} onChange={(e) => setNome(e.target.value)} required minLength={2} maxLength={80} autoComplete="name" />
             <input className={campo} placeholder="Seu e-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={120} autoComplete="email" />
             <textarea className={`${campo} resize-none`} rows={3} placeholder="Mensagem pro aniversariante (opcional)" value={mensagem} onChange={(e) => setMensagem(e.target.value)} maxLength={300} />
