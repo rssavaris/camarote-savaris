@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import AvisosAdmin from "@/components/AvisosAdmin";
 import Link from "next/link";
 import { Search, Download, Users, RefreshCw, Image as ImageIcon, Shirt, BarChart2, Baby, Lock, X, LogOut, Gift } from "lucide-react";
 
@@ -78,6 +79,14 @@ export default function AdminPage() {
   const [foto, setFoto] = useState<{ nome: string; src: string } | null>(null);
   const [presentes, setPresentes] = useState<Presente[]>([]);
   const [soPagos, setSoPagos] = useState(true);
+  const [toasts, setToasts] = useState<{ id: string; titulo: string; texto: string }[]>([]);
+  const conhecidos = useRef<Set<string> | null>(null); // ids já vistos (inscrições + presentes pagos)
+
+  const avisarNaTela = useCallback((titulo: string, texto: string) => {
+    const id = Math.random().toString(36).slice(2);
+    setToasts((t) => [...t, { id, titulo, texto }].slice(-4));
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 9000);
+  }, []);
 
   const load = useCallback(async (s: string) => {
     setLoading(true);
@@ -86,18 +95,29 @@ export default function AdminPage() {
       const res = await fetch("/api/inscricao", { headers: { "x-admin-senha": s }, cache: "no-store" });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
-        sessionStorage.removeItem(CHAVE);
+        localStorage.removeItem(CHAVE);
         setEntrou(false);
         setErro("Senha incorreta.");
         return;
       }
       if (!res.ok) throw new Error(data.erro || "Não deu pra carregar.");
-      sessionStorage.setItem(CHAVE, s);
+      localStorage.setItem(CHAVE, s);
       setEntrou(true);
-      setLista(data.inscricoes ?? []);
+      const novaLista: Inscricao[] = data.inscricoes ?? [];
       const rp = await fetch("/api/presentes/lista", { headers: { "x-admin-senha": s }, cache: "no-store" });
       const jp = await rp.json().catch(() => ({}));
-      setPresentes(jp.presentes ?? []);
+      const novosPresentes: Presente[] = jp.presentes ?? [];
+      // aviso na tela do que chegou desde a última olhada
+      const ids = new Set([...novaLista.map((c) => "i" + c.id), ...novosPresentes.filter((p) => p.status === "approved").map((p) => "p" + p.id)]);
+      if (conhecidos.current) {
+        for (const c of novaLista) if (!conhecidos.current.has("i" + c.id)) avisarNaTela("Nova inscrição 🎉", `${c.nome} · abadá ${c.tamanho}`);
+        for (const p of novosPresentes)
+          if (p.status === "approved" && !conhecidos.current.has("p" + p.id))
+            avisarNaTela(`Presente recebido: ${brl(p.valor)} 🎁`, `${p.nome} · ${p.presente}${p.mensagem ? ` · “${p.mensagem}”` : ""}`);
+      }
+      conhecidos.current = ids;
+      setLista(novaLista);
+      setPresentes(novosPresentes);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não deu pra carregar.");
     } finally {
@@ -106,12 +126,24 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    const s = sessionStorage.getItem(CHAVE);
+    const s = localStorage.getItem(CHAVE);
     if (s !== null) {
       setSenha(s);
       load(s);
     }
   }, [load]);
+
+  // com o painel aberto: confere a cada 30 s e na hora que chega uma notificação push
+  useEffect(() => {
+    if (!entrou) return;
+    const t = setInterval(() => load(senha), 30000);
+    const msg = (e: MessageEvent) => e.data?.tipo === "aviso" && load(senha);
+    navigator.serviceWorker?.addEventListener("message", msg);
+    return () => {
+      clearInterval(t);
+      navigator.serviceWorker?.removeEventListener("message", msg);
+    };
+  }, [entrou, senha, load]);
 
   async function verSelfie(c: Inscricao) {
     const r = await fetch(`/api/inscricao/selfie?cpf=${encodeURIComponent(c.cpf)}`, { headers: { "x-admin-senha": senha } });
@@ -120,7 +152,7 @@ export default function AdminPage() {
   }
 
   function sair() {
-    sessionStorage.removeItem(CHAVE);
+    localStorage.removeItem(CHAVE);
     setEntrou(false);
     setSenha("");
     setLista([]);
@@ -226,6 +258,8 @@ export default function AdminPage() {
     <div className="relative z-10 pt-28 sm:pt-36 pb-20 min-h-screen">
       <div className="max-w-7xl mx-auto px-5">
         {cabecalho}
+
+        <AvisosAdmin senha={senha} />
 
         {/* Números */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
@@ -356,6 +390,16 @@ export default function AdminPage() {
             ← Voltar
           </Link>
         </div>
+      </div>
+
+      {/* avisos na tela */}
+      <div className="fixed top-20 right-3 left-3 sm:left-auto sm:w-96 z-[110] space-y-2 pointer-events-none">
+        {toasts.map((t) => (
+          <div key={t.id} className="pointer-events-auto rounded-2xl px-4 py-3 fade-up" style={{ background: "rgba(10,6,14,0.96)", border: "1px solid rgba(255,215,0,0.4)", boxShadow: "0 0 30px rgba(255,51,153,0.25)" }}>
+            <p className="font-outfit font-semibold text-sm text-[#FFE699]">{t.titulo}</p>
+            <p className="font-outfit text-xs text-[rgba(255,230,153,0.85)] mt-0.5">{t.texto}</p>
+          </div>
+        ))}
       </div>
 
       {foto && (

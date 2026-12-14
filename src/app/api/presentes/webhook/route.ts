@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assinaturaValida, lerPagamento, PREFIXO_REF, segredoWebhookMP } from "@/lib/mercadopago";
-import { atualizarStatus } from "@/lib/presentesDb";
+import { atualizarStatus, avisoPresente } from "@/lib/presentesDb";
+import { avisarAdmin } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
         ` · mp ${mp.id}`,
     );
     const txt = (v: unknown) => String(v ?? "");
-    await atualizarStatus(mp.id, mp.status, {
+    const pago = await atualizarStatus(mp.id, mp.status, {
       id: mp.id,
       presenteId: txt(m.presente_id) || mp.referencia.split(":")[1] || "",
       presente: txt(m.presente),
@@ -56,6 +57,7 @@ export async function POST(req: NextRequest) {
       mensagem: txt(m.mensagem),
       criadoEm: new Date().toISOString(),
     });
+    if (pago) await avisarAdmin(avisoPresente(pago));
   } catch (erro) {
     console.error("[presentes][aviso] erro:", erro instanceof Error ? erro.message : erro);
   }

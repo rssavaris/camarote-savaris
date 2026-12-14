@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
+import { avisarAdmin } from "@/lib/push";
 import { armazenamentoPronto, listarInscricoes, salvarInscricao, senhaAdminOk, type Inscricao } from "@/lib/inscricoes";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +65,8 @@ export async function POST(req: NextRequest) {
     console.error("[inscricao] erro ao salvar:", erro instanceof Error ? erro.message : erro);
     return NextResponse.json({ erro: "Não deu pra salvar agora. Tenta de novo em instantes." }, { status: 500 });
   }
+  const kids = i.criancas.length ? ` · ${i.criancas.length} ${i.criancas.length === 1 ? "criança" : "crianças"}` : "";
+  await avisarAdmin({ titulo: "Nova inscrição 🎉", texto: `${i.nome} · abadá ${i.tamanho}${kids}`, tag: "inscricao" });
   return NextResponse.json({ ok: true }, { status: 201 });
 }
 

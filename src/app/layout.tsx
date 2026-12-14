@@ -32,7 +32,10 @@ export const metadata: Metadata = {
     "40 Tons de Glitter apresenta: Camarote Savaris. 08 de Fevereiro de 2027 — Casa Holanda do Vale, Rua Colômbia, 4219 A, Embratel, Porto Velho.",
   icons: {
     icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>",
+    apple: "/icons/icon-192.png",
   },
+  // iPhone: "Adicionar à Tela de Início" vira app (necessário pra notificação push no iOS)
+  appleWebApp: { capable: true, title: "Camarote", statusBarStyle: "black-translucent" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -59,18 +59,33 @@ export function registrarPix(p: PresenteDado): Promise<void> {
   });
 }
 
-/** Atualiza o status; se o Pix não estava registrado (ex.: gerado em outro lugar), cria com o que veio do MP. */
-export function atualizarStatus(id: string, status: string, base?: Omit<PresenteDado, "status" | "pagoEm">): Promise<void> {
-  if (!registroPronto()) return Promise.resolve();
+/**
+ * Atualiza o status; se o Pix não estava registrado (ex.: gerado em outro lugar), cria com o que veio do MP.
+ * Devolve o presente quando ele ACABOU de virar pago (pra avisar o admin uma vez só).
+ */
+export function atualizarStatus(id: string, status: string, base?: Omit<PresenteDado, "status" | "pagoEm">): Promise<PresenteDado | null> {
+  if (!registroPronto()) return Promise.resolve(null);
   return emFila(async () => {
     const d = await ler();
     const atual = d[id] ?? (base ? { ...base, status: "", pagoEm: null } : null);
-    if (!atual || atual.status === status) return;
+    if (!atual || atual.status === status) return null;
+    const virouPago = status === "approved" && !atual.pagoEm;
     atual.status = status;
-    if (status === "approved" && !atual.pagoEm) atual.pagoEm = new Date().toISOString();
+    if (virouPago) atual.pagoEm = new Date().toISOString();
     d[id] = atual;
     await gravar(d);
+    return virouPago ? atual : null;
   });
+}
+
+/** Texto do aviso de presente pago. */
+export function avisoPresente(p: PresenteDado) {
+  const valor = p.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return {
+    titulo: `Presente recebido: ${valor} 🎁`,
+    texto: `${p.nome || "Alguém"} · ${p.presente}${p.mensagem ? ` · “${p.mensagem}”` : ""}`,
+    tag: `presente-${p.id}`,
+  };
 }
 
 export async function listarPresentes(): Promise<PresenteDado[]> {
