@@ -4,6 +4,21 @@ import SplitReveal from "@/components/SplitReveal";
 import TiltCard from "@/components/TiltCard";
 import Reveal from "@/components/Reveal";
 
+/**
+ * Grade: 2 colunas no celular, 3 no desktop (6 trilhas, cada logo ocupa 2).
+ * A última linha incompleta fica centralizada, seja qual for o número de logos.
+ */
+function classeDoLogo(i: number, total: number): string {
+  const c = ["md:col-span-2"];
+  // celular: sobrou 1 sozinho no fim -> centraliza com metade da largura
+  if (total % 2 === 1 && i === total - 1) c.push("col-span-2 justify-self-center w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.5rem)] md:w-full md:justify-self-auto");
+  // desktop: última linha com 1 ou 2 logos -> empurra o primeiro dela pro meio
+  const resto = total % 3;
+  if (resto === 1 && i === total - 1) c.push("md:col-start-3");
+  if (resto === 2 && i === total - 2) c.push("md:col-start-2");
+  return c.join(" ");
+}
+
 // Seção de destaque dos patrocinadores na home.
 export default function SponsorsSection() {
   return (
@@ -28,11 +43,7 @@ export default function SponsorsSection() {
             <Reveal
               key={s.name}
               delay={i * 0.07}
-              className={[
-                "md:col-span-2",
-                // 7 logos: 3 + 3 + 1 no desktop, 2 + 2 + 2 + 1 no celular; o último fica centralizado
-                i === SPONSORS.length - 1 ? "col-span-2 justify-self-center w-1/2 md:col-start-3 md:col-span-2 md:w-full md:justify-self-auto" : "",
-              ].join(" ")}
+              className={classeDoLogo(i, SPONSORS.length)}
             >
               <TiltCard max={7} className="rounded-2xl h-full">
                 <div
