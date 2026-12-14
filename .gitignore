@@ -44,3 +44,4 @@ src/lib/confirmations.json
 
 # Inscricoes de teste (local)
 .data/
+.env.servidor
