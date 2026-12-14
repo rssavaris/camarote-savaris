@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { aprovarTeste, lerPagamento, modoTeste, PREFIXO_REF, statusTeste } from "@/lib/mercadopago";
+import { atualizarStatus } from "@/lib/presentesDb";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!mp || !mp.referencia.startsWith(PREFIXO_REF)) {
     return NextResponse.json({ status: "not_found" }, { status: 404, headers: semCache });
   }
+  await atualizarStatus(mp.id, mp.status).catch(() => undefined);
   return NextResponse.json({ status: mp.status }, { headers: semCache });
 }
 
@@ -24,5 +26,6 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!modoTeste() || !aprovarTeste(id)) return NextResponse.json({ ok: false }, { status: 404 });
+  await atualizarStatus(id, "approved").catch(() => undefined);
   return NextResponse.json({ ok: true, status: "approved" });
 }

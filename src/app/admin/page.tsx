@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Search, Download, Users, RefreshCw, Image as ImageIcon, Shirt, BarChart2, Baby, Lock, X, LogOut } from "lucide-react";
+import { Search, Download, Users, RefreshCw, Image as ImageIcon, Shirt, BarChart2, Baby, Lock, X, LogOut, Gift } from "lucide-react";
 
 interface Inscricao {
   id: string;
@@ -25,6 +25,39 @@ interface Inscricao {
   timestamp: string;
 }
 
+interface Presente {
+  id: string;
+  presente: string;
+  valor: number;
+  nome: string;
+  email: string;
+  mensagem: string;
+  status: string;
+  criadoEm: string;
+  pagoEm: string | null;
+}
+
+const STATUS: Record<string, { txt: string; cor: string }> = {
+  approved: { txt: "Pago", cor: "#39ff14" },
+  pending: { txt: "Aguardando", cor: "#ffd700" },
+  in_process: { txt: "Aguardando", cor: "#ffd700" },
+  rejected: { txt: "Recusado", cor: "#ff6b9d" },
+  cancelled: { txt: "Expirou", cor: "rgba(255,230,153,0.5)" },
+  expired: { txt: "Expirou", cor: "rgba(255,230,153,0.5)" },
+};
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+function baixarCSV(nome: string, cab: string[], linhas: unknown[][]) {
+  const q = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const txt = "\uFEFF" + [cab, ...linhas].map((l) => l.map(q).join(";")).join("\n");
+  const url = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8;" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nome;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 const TAMANHOS = [
   { tamanho: "P",  color: "#00d4ff" },
   { tamanho: "M",  color: "#ff3399" },
@@ -43,6 +76,8 @@ export default function AdminPage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [foto, setFoto] = useState<{ nome: string; src: string } | null>(null);
+  const [presentes, setPresentes] = useState<Presente[]>([]);
+  const [soPagos, setSoPagos] = useState(true);
 
   const load = useCallback(async (s: string) => {
     setLoading(true);
@@ -60,6 +95,9 @@ export default function AdminPage() {
       sessionStorage.setItem(CHAVE, s);
       setEntrou(true);
       setLista(data.inscricoes ?? []);
+      const rp = await fetch("/api/presentes/lista", { headers: { "x-admin-senha": s }, cache: "no-store" });
+      const jp = await rp.json().catch(() => ({}));
+      setPresentes(jp.presentes ?? []);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não deu pra carregar.");
     } finally {
@@ -108,8 +146,8 @@ export default function AdminPage() {
     return { ...t, qtde, pct: abadas ? Math.round((qtde / abadas) * 100) : 0 };
   });
   const stats = [
-    { label: "Inscrições", value: lista.length, icon: Users, color: "#ffd700", sub: `${acompanhantes} com acompanhante` },
-    { label: "Abadás", value: abadas, icon: Shirt, color: "#ff3399", sub: "titulares + acompanhantes" },
+    { label: "Inscrições", value: lista.length, icon: Users, color: "#ffd700", sub: "titulares" },
+    { label: "Abadás", value: abadas, icon: Shirt, color: "#ff3399", sub: "a produzir" },
     { label: "Crianças", value: totalCriancas, icon: Baby, color: "#00d4ff", sub: `${lista.filter((c) => c.criancas.length).length} famílias` },
     { label: "Selfies", value: selfies, icon: ImageIcon, color: "#39ff14", sub: lista.length ? `${Math.round((selfies / lista.length) * 100)}% com foto` : "—" },
   ];
@@ -207,7 +245,7 @@ export default function AdminPage() {
         <div className="glass-card rounded-2xl p-5 sm:p-6 mb-5" style={{ border: "1px solid rgba(255,51,153,0.12)" }}>
           <h3 className="font-cinzel text-xs font-bold tracking-[0.2em] uppercase text-[#FFE699] mb-5 flex items-center gap-2">
             <BarChart2 className="w-3.5 h-3.5 text-[#ff3399]" />
-            Abadás por tamanho (com acompanhantes)
+            Abadás por tamanho
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {porTamanho.map(({ tamanho, qtde, pct, color }) => (
@@ -247,7 +285,7 @@ export default function AdminPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nome, e-mail ou acompanhante..."
+            placeholder="Buscar por nome ou e-mail..."
             className="w-full pl-10 pr-4 py-3 bg-[rgba(0,0,0,0.4)] border border-[rgba(201,168,76,0.1)] rounded-xl text-[#FFE699] font-outfit text-sm placeholder:text-[rgba(255,230,153,0.66)] focus:outline-none focus:border-[rgba(255,51,153,0.4)]"
           />
         </div>
@@ -265,7 +303,7 @@ export default function AdminPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-                    {["Nome", "CPF", "WhatsApp", "Tamanho", "Acompanhante", "Crianças", "Cidade", "Selfie", "Data"].map((h) => (
+                    {["Nome", "CPF", "WhatsApp", "Tamanho", "Crianças", "Cidade", "Selfie", "Data"].map((h) => (
                       <th key={h} className="px-4 py-3.5 text-left font-outfit text-[9px] tracking-[0.25em] uppercase text-[rgba(255,230,153,0.74)]">
                         {h}
                       </th>
@@ -285,9 +323,6 @@ export default function AdminPage() {
                         <span className="inline-flex px-2.5 py-1 rounded-full text-[10px] font-cinzel font-black" style={{ border: "1px solid rgba(255,51,153,0.28)", color: "#ff3399", background: "rgba(255,51,153,0.07)" }}>
                           {c.tamanho}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 font-outfit text-xs text-[rgba(255,230,153,0.77)] whitespace-nowrap">
-                        {c.acompanhante ? `${c.acompanhante.nome} (${c.acompanhante.tamanho})` : "—"}
                       </td>
                       <td className="px-4 py-3 font-outfit text-xs text-[rgba(255,230,153,0.77)] whitespace-nowrap">
                         {c.criancas.length ? `${c.criancas.length}: ${c.criancas.map(idadeTxt).join(", ")}` : "—"}
@@ -313,6 +348,9 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* Presentes */}
+        <PresentesSecao presentes={presentes} soPagos={soPagos} setSoPagos={setSoPagos} />
+
         <div className="text-center mt-10">
           <Link href="/" className="font-outfit text-[10px] tracking-widest uppercase text-[rgba(255,230,153,0.70)] hover:text-[rgba(255,230,153,0.86)]">
             ← Voltar
@@ -332,6 +370,74 @@ export default function AdminPage() {
               Baixar foto
             </a>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PresentesSecao({ presentes, soPagos, setSoPagos }: { presentes: Presente[]; soPagos: boolean; setSoPagos: (v: boolean) => void }) {
+  const pagos = presentes.filter((p) => p.status === "approved");
+  const total = pagos.reduce((n, p) => n + p.valor, 0);
+  const vis = soPagos ? pagos : presentes;
+  const data = (p: Presente) => new Date(p.pagoEm ?? p.criadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+  function exportar() {
+    baixarCSV(
+      "presentes-camarote-savaris.csv",
+      ["Data", "De", "E-mail", "Presente", "Valor", "Situação", "Mensagem", "Id Mercado Pago"],
+      presentes.map((p) => [data(p), p.nome, p.email, p.presente, p.valor.toFixed(2).replace(".", ","), STATUS[p.status]?.txt ?? p.status, p.mensagem, p.id]),
+    );
+  }
+
+  return (
+    <div className="mt-12">
+      <h2 className="font-cinzel text-sm font-bold tracking-[0.2em] uppercase text-[#FFE699] mb-4 flex items-center gap-2">
+        <Gift className="w-4 h-4 text-[#ff3399]" />
+        Presentes (Pix)
+      </h2>
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="glass-card rounded-2xl px-4 py-5" style={{ border: "1px solid rgba(57,255,20,0.15)" }}>
+          <p className="font-outfit text-[9px] tracking-[0.25em] uppercase text-[rgba(255,230,153,0.75)] mb-1">Recebido</p>
+          <p className="font-cinzel font-black text-2xl sm:text-3xl" style={{ color: "#39ff14" }}>{brl(total)}</p>
+        </div>
+        <div className="glass-card rounded-2xl px-4 py-5" style={{ border: "1px solid rgba(255,51,153,0.15)" }}>
+          <p className="font-outfit text-[9px] tracking-[0.25em] uppercase text-[rgba(255,230,153,0.75)] mb-1">Presentes pagos</p>
+          <p className="font-cinzel font-black text-2xl sm:text-3xl" style={{ color: "#ff3399" }}>{pagos.length}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2 mb-3">
+        <label className="flex items-center gap-1.5 font-outfit text-[0.7rem] text-[rgba(255,230,153,0.8)] mr-auto">
+          <input type="checkbox" checked={soPagos} onChange={(e) => setSoPagos(e.target.checked)} />
+          Só os pagos
+        </label>
+        <button onClick={exportar} disabled={presentes.length === 0} className="btn-gold flex items-center gap-1.5 px-3.5 py-2 disabled:opacity-30" style={{ fontSize: "0.65rem" }}>
+          <Download className="w-3 h-3" />
+          Exportar presentes
+        </button>
+      </div>
+      {vis.length === 0 ? (
+        <p className="text-center py-10 font-outfit text-sm text-[rgba(255,230,153,0.72)]">Nenhum presente {soPagos ? "pago " : ""}ainda.</p>
+      ) : (
+        <div className="space-y-2.5">
+          {vis.map((p) => {
+            const st = STATUS[p.status] ?? { txt: p.status, cor: "rgba(255,230,153,0.6)" };
+            return (
+              <div key={p.id} className="glass-card rounded-2xl px-4 py-3.5" style={{ border: "1px solid rgba(255,215,0,0.12)" }}>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <p className="font-outfit font-medium text-[#FFE699]">{p.nome || "—"}</p>
+                  <p className="font-outfit text-xs text-[rgba(255,230,153,0.75)]">{p.presente}</p>
+                  <p className="font-cinzel font-black text-sm ml-auto" style={{ color: "#ffd700" }}>{brl(p.valor)}</p>
+                </div>
+                {p.mensagem && <p className="font-outfit text-sm italic text-[rgba(255,230,153,0.9)] mt-1.5">“{p.mensagem}”</p>}
+                <div className="flex gap-3 mt-1.5 font-outfit text-[10px] text-[rgba(255,230,153,0.6)]">
+                  <span style={{ color: st.cor }}>{st.txt}</span>
+                  <span>{data(p)}</span>
+                  {p.email && <span>{p.email}</span>}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

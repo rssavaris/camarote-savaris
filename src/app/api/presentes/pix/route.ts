@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { presentePorId } from "@/lib/presentes";
 import { criarPix, criarPixTeste, modoTeste, PREFIXO_REF } from "@/lib/mercadopago";
+import { registrarPix } from "@/lib/presentesDb";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +25,16 @@ export async function POST(req: NextRequest) {
 
   const valorCentavos = Math.round(presente.preco * 100);
 
+  const registro = (id: string) =>
+    registrarPix({
+      id, presenteId: presente.id, presente: presente.nome, valor: presente.preco,
+      nome, email, mensagem, status: "pending", criadoEm: new Date().toISOString(), pagoEm: null,
+    }).catch((e) => console.error("[presentes] não gravou o registro:", e instanceof Error ? e.message : e));
+
   if (modoTeste()) {
-    return NextResponse.json({ ...criarPixTeste(valorCentavos), teste: true, valor: presente.preco });
+    const t = criarPixTeste(valorCentavos);
+    await registro(t.id);
+    return NextResponse.json({ ...t, teste: true, valor: presente.preco });
   }
 
   const r = await criarPix({
@@ -37,5 +46,6 @@ export async function POST(req: NextRequest) {
     metadata: { presente_id: presente.id, presente: presente.nome, de: nome, mensagem },
   });
   if ("erro" in r) return NextResponse.json(r, { status: 502 });
+  await registro(r.id);
   return NextResponse.json({ ...r, teste: false, valor: presente.preco });
 }

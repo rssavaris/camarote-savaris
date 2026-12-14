@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Sparkles, CheckCircle, AlertCircle, Upload, ChevronRight, Star, Shield, Shirt, MapPin, Clock, Users, Baby, Plus, X } from "lucide-react";
+import { Sparkles, CheckCircle, AlertCircle, Upload, ChevronRight, Star, Shield, Shirt, MapPin, Clock, Baby, Plus, X } from "lucide-react";
 import HeroSponsors from "@/components/HeroSponsors";
 
 const TAMANHOS = ["P", "M", "G", "GG"] as const;
@@ -24,16 +24,11 @@ interface FormData {
   cidade: string;
   uf: string;
   referencia: string;
-  // acompanhante (só se "vai levar acompanhante" = sim)
-  acNome: string;
-  acCpf: string;
-  acWhatsapp: string;
 }
 
 const FORM_VAZIO: FormData = {
   nome: "", cpf: "", whatsapp: "", email: "", tamanho: "", selfie: "",
   cep: "", rua: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "", referencia: "",
-  acNome: "", acCpf: "", acWhatsapp: "",
 };
 
 function InfoPanel() {
@@ -145,8 +140,6 @@ export default function InscricaoPage() {
   const [selfieFile, setSelfieFile] = useState<string>("");
   const [selfieDado, setSelfieDado] = useState<string>(""); // foto já reduzida (data URL JPEG)
   const [erroEnvio,  setErroEnvio]  = useState<string>("");
-  const [acompanhante, setAcompanhante] = useState<"" | "sim" | "nao">("");
-  const [acTamanho,  setAcTamanho]  = useState<Tamanho | "">("");
   const [criancas,   setCriancas]   = useState<"" | "sim" | "nao">("");
   const [idades,     setIdades]     = useState<string[]>([""]);
 
@@ -205,11 +198,6 @@ export default function InscricaoPage() {
     form.cep.length === 9 && !!form.rua.trim() && !!form.bairro.trim() &&
     !!form.cidade.trim() && form.uf.length === 2 && (semNumero || !!form.numero.trim());
 
-  // não vai levar: passa direto; vai levar: precisa dos dados do acompanhante
-  const acompanhanteOk =
-    acompanhante === "nao" ||
-    (acompanhante === "sim" && !!form.acNome.trim() && form.acCpf.length === 14 && form.acWhatsapp.length >= 14 && !!acTamanho);
-
   // não vai levar: passa direto; vai levar: idade de cada criança preenchida (0 a 17)
   const criancasOk =
     criancas === "nao" ||
@@ -217,7 +205,7 @@ export default function InscricaoPage() {
 
   const podeEnviar =
     !!form.nome.trim() && form.cpf.length === 14 && form.whatsapp.length >= 14 &&
-    !!form.email && !!tamanhoSel && enderecoOk && acompanhanteOk && criancasOk;
+    !!form.email && !!tamanhoSel && enderecoOk && criancasOk;
 
   // reduz a selfie no próprio celular (máx. 480px, JPEG) antes de enviar
   async function lerSelfie(arq: File | undefined) {
@@ -256,10 +244,7 @@ export default function InscricaoPage() {
           ...form,
           tamanho: tamanhoSel,
           numero: semNumero ? "s/n" : form.numero,
-          acompanhante:
-            acompanhante === "sim"
-              ? { nome: form.acNome, cpf: form.acCpf, whatsapp: form.acWhatsapp, tamanho: acTamanho }
-              : null,
+          acompanhante: null,
           criancas: criancas === "sim" ? idades.map(Number) : [],
           selfie: selfieDado || null,
         }),
@@ -382,7 +367,6 @@ export default function InscricaoPage() {
                   { label: "Email",    value: form.email },
                   { label: "Tamanho",  value: tamanhoSel },
                   { label: "Endereço", value: `${form.rua}, ${semNumero ? "s/n" : form.numero}${form.complemento ? ` · ${form.complemento}` : ""} — ${form.bairro}, ${form.cidade}/${form.uf}` },
-                  { label: "Acompanhante", value: acompanhante === "sim" ? `${form.acNome} (${acTamanho})` : "Não" },
                   { label: "Crianças", value: criancas === "sim" ? `${idades.length} (${idades.map((i) => `${i} ${i === "1" ? "ano" : "anos"}`).join(", ")})` : "Não" },
                   { label: "Status",   value: "Confirmado ✓", accent: true },
                 ].map(({ label, value, accent }) => (
@@ -408,8 +392,6 @@ export default function InscricaoPage() {
                 setTamanhoSel("");
                 setSelfieFile("");
                 setSelfieDado("");
-                setAcompanhante("");
-                setAcTamanho("");
               }}
               className="btn-neon px-7 py-3 text-[10px]"
             >
@@ -772,127 +754,6 @@ export default function InscricaoPage() {
                     </>
                   )}
                 </div>
-              </div>
-
-              {/* Acompanhante */}
-              <div className="pt-2 space-y-4">
-                <div className="flex items-center gap-3">
-                  <Users className="w-4 h-4 text-[#ffd700]" style={{ filter: "drop-shadow(0 0 5px rgba(255,215,0,0.6))" }} />
-                  <span className="font-cinzel font-bold text-xs tracking-[0.2em] uppercase text-[#FFE699]">Acompanhante</span>
-                  <div className="flex-1 h-px" style={{ background: "linear-gradient(90deg, rgba(255,215,0,0.3), transparent)" }} />
-                </div>
-
-                <div>
-                  <p className={labelClass}>
-                    Vai levar acompanhante? <span className="text-[#ff3399]">*</span>
-                  </p>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {([
-                      { v: "sim", label: "Sim, vou levar" },
-                      { v: "nao", label: "Não, vou sozinho(a)" },
-                    ] as const).map(({ v, label }) => (
-                      <button
-                        key={v}
-                        type="button"
-                        aria-pressed={acompanhante === v}
-                        onClick={() => setAcompanhante(v)}
-                        className="py-4 px-3 rounded-xl border font-outfit font-semibold text-sm transition-all duration-300"
-                        style={
-                          acompanhante === v
-                            ? {
-                                borderColor: "rgba(255,51,153,0.6)",
-                                color: "#ff3399",
-                                background: "rgba(255,51,153,0.1)",
-                                boxShadow: "0 0 18px rgba(255,51,153,0.18)",
-                              }
-                            : { borderColor: "rgba(201,168,76,0.28)", color: "rgba(255,230,153,0.85)" }
-                        }
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {acompanhante === "sim" && (
-                  <div
-                    className="rounded-2xl p-4 sm:p-5 space-y-4 fade-up"
-                    style={{ background: "rgba(255,51,153,0.04)", border: "1px solid rgba(255,51,153,0.2)" }}
-                  >
-                    <p className="font-outfit text-xs text-[rgba(255,230,153,0.8)]">
-                      Dados do acompanhante (ele também ganha abadá e credencial).
-                    </p>
-                    <div>
-                      <label className={labelClass} htmlFor="campo-ac-nome">
-                        Nome do acompanhante <span className="text-[#ff3399]">*</span>
-                      </label>
-                      <input
-                        id="campo-ac-nome"
-                        type="text"
-                        value={form.acNome}
-                        onChange={set("acNome")}
-                        placeholder="Nome completo (vai na credencial)"
-                        required
-                        className={inpClass}
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className={labelClass} htmlFor="campo-ac-cpf">
-                          CPF <span className="text-[#ff3399]">*</span>
-                        </label>
-                        <input
-                          id="campo-ac-cpf"
-                          type="text"
-                          inputMode="numeric"
-                          value={form.acCpf}
-                          onChange={(e) => setForm((f) => ({ ...f, acCpf: formatCPF(e.target.value) }))}
-                          placeholder="000.000.000-00"
-                          maxLength={14}
-                          required
-                          className={inpClass}
-                        />
-                      </div>
-                      <div>
-                        <label className={labelClass} htmlFor="campo-ac-zap">
-                          WhatsApp <span className="text-[#ff3399]">*</span>
-                        </label>
-                        <input
-                          id="campo-ac-zap"
-                          type="tel"
-                          value={form.acWhatsapp}
-                          onChange={(e) => setForm((f) => ({ ...f, acWhatsapp: formatZap(e.target.value) }))}
-                          placeholder="(00) 00000-0000"
-                          maxLength={15}
-                          required
-                          className={inpClass}
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <p className={labelClass}>
-                        Tamanho do abadá dele(a) <span className="text-[#ff3399]">*</span>
-                      </p>
-                      <div className="grid grid-cols-4 gap-2.5">
-                        {TAMANHOS.map((t) => (
-                          <button
-                            key={t}
-                            type="button"
-                            onClick={() => setAcTamanho(t)}
-                            className="py-3.5 rounded-xl border font-cinzel font-black text-sm tracking-wider transition-all duration-300"
-                            style={
-                              acTamanho === t
-                                ? { borderColor: "rgba(255,51,153,0.55)", color: "#ff3399", background: "rgba(255,51,153,0.09)", boxShadow: "0 0 18px rgba(255,51,153,0.18)" }
-                                : { borderColor: "rgba(201,168,76,0.22)", color: "rgba(255,230,153,0.6)" }
-                            }
-                          >
-                            {t}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
 
               {/* Crianças */}

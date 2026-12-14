@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assinaturaValida, lerPagamento, PREFIXO_REF, segredoWebhookMP } from "@/lib/mercadopago";
+import { atualizarStatus } from "@/lib/presentesDb";
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +12,7 @@ export const dynamic = "force-dynamic";
  * conferida e vai pro log (o MP também manda IPN antigo sem assinatura;
  * barrar faria perder aviso). Responde 200 sempre: erro faz o MP repetir sem fim.
  *
- * Sem banco: o presente aprovado fica registrado no log da Vercel e no painel
- * do Mercado Pago (com nome, mensagem e presente no metadata). Se um dia tiver
- * banco ou e-mail de aviso, é aqui que entra.
+ * O status vai para o registro de presentes (presentesDb), que aparece no /admin.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -46,6 +45,17 @@ export async function POST(req: NextRequest) {
         (m.mensagem ? ` · "${m.mensagem}"` : "") +
         ` · mp ${mp.id}`,
     );
+    const txt = (v: unknown) => String(v ?? "");
+    await atualizarStatus(mp.id, mp.status, {
+      id: mp.id,
+      presenteId: txt(m.presente_id) || mp.referencia.split(":")[1] || "",
+      presente: txt(m.presente),
+      valor: mp.valorCentavos / 100,
+      nome: txt(m.de),
+      email: "",
+      mensagem: txt(m.mensagem),
+      criadoEm: new Date().toISOString(),
+    });
   } catch (erro) {
     console.error("[presentes][aviso] erro:", erro instanceof Error ? erro.message : erro);
   }
