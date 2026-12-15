@@ -21,7 +21,10 @@ const ATRACOES: Atracao[] = [
     papel: "Abertura", inicio: "15h", fim: "17h", nome: "Viviane Silva", cor: "#ff3399", banda: true,
     logo: { src: "/img/lineup/viviane-silva.png", w: 700, h: 178, altura: "clamp(46px, 12vw, 84px)" },
   },
-  { papel: "No palco", inicio: "17h30", fim: "20h", nome: "Alexsa Matos", cor: "#ffd700", banda: true },
+  {
+    papel: "No palco", inicio: "17h30", fim: "20h", nome: "Alexsa Mattos", cor: "#ffd700", banda: true,
+    logo: { src: "/img/lineup/alexsa-mattos.png", w: 808, h: 430, altura: "clamp(76px, 21vw, 128px)" },
+  },
   {
     papel: "No palco", inicio: "20h30", fim: "23h", nome: "Edineide Sousa", cor: "#00d4ff", banda: true,
     logo: { src: "/img/lineup/edineide-souza.png", w: 520, h: 397, altura: "clamp(104px, 28vw, 168px)" },
