@@ -15,4 +15,5 @@ export const SPONSORS: Sponsor[] = [
   { name: "Água Mineral Kaiary", src: "/img/patrocinadores/kaiary.png", w: 348, h: 157, show: 56 },
   { name: "Cakes Savaris",  src: "/img/patrocinadores/cakes-savaris.png", w: 752, h: 331, show: 62 },
   { name: "Oca Wine",       src: "/img/patrocinadores/oca-wine.png",      w: 694, h: 480, show: 74 },
+  { name: "Dra. Micheli Ribeiro", src: "/img/patrocinadores/micheli-ribeiro.png", w: 640, h: 640, show: 84 },
 ];
