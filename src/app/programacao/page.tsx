@@ -16,16 +16,19 @@ const CORES = [
 // Em ordem de horário
 const programacao: { hora: string; ate?: string; titulo: string; emoji: string; descricao: string }[] = [
   { hora: "15h",    titulo: "Início dos shows",                 emoji: "🎤", descricao: "Abertura com Viviane Silva e banda." },
+  { hora: "15h",    ate: "23h",   titulo: "Open de Chopp Brahma", emoji: "🍺", descricao: "Chopp liberado a festa toda." },
   { hora: "15h",    titulo: "Mesa de frios Cakes Savaris",      emoji: "🧀", descricao: "A partir das 15h, pra chegar beliscando." },
   { hora: "15h30",  ate: "19h30", titulo: "Bloquinho Kids",     emoji: "🎈", descricao: "Folia garantida pra criançada." },
   { hora: "17h",    ate: "23h",   titulo: "Bar aberto",         emoji: "🍹", descricao: "Abre às 17h e vai até as 23h." },
   { hora: "17h",    titulo: "Gelateria",                        emoji: "🍨", descricao: "Abre às 17h pra refrescar a folia." },
+  { hora: "17h",    titulo: "Crepe",                            emoji: "🥞", descricao: "A partir das 17h, quentinho na hora." },
   { hora: "19h",    titulo: "Parabéns",                         emoji: "🎂", descricao: "Hora de cantar e soprar as velinhas!" },
   { hora: "19h",    titulo: "Bolos e doces Cakes Savaris",      emoji: "🍰", descricao: "A partir das 19h, pra adoçar a noite." },
 ];
 
 const extras: { titulo: string; emoji: string }[] = [
   { titulo: "Cabine de fotos",         emoji: "📸" },
+  { titulo: "Túnel de LED pra aquela foto especial", emoji: "💡" },
   { titulo: "Brinde Oca Wine",         emoji: "🍷" },
   { titulo: "Muito leque pra bater",   emoji: "🪭" },
   { titulo: "Pulseiras coloridas",     emoji: "🌈" },
@@ -111,13 +114,13 @@ export default function ProgramacaoPage() {
               Ainda teremos
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap justify-center gap-2.5 sm:gap-3">
             {extras.map((e, i) => {
               const c = CORES[i % CORES.length];
               return (
                 <div
                   key={e.titulo}
-                  className="glass-card rounded-2xl px-3 py-4 flex flex-col items-center gap-2 fade-up"
+                  className="glass-card rounded-2xl px-3 py-4 flex flex-col items-center justify-center gap-2 fade-up w-[calc(50%-0.3125rem)] sm:w-[calc((100%-1.5rem)/3)]"
                   style={{ border: `1px solid ${c.border}`, boxShadow: `0 0 22px ${c.glow}`, animationDelay: `${i * 0.05}s` }}
                 >
                   <span className="text-2xl sm:text-3xl select-none">{e.emoji}</span>
