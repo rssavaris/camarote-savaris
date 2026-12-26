@@ -5,9 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { Sparkles, CheckCircle, AlertCircle, Upload, ChevronRight, Star, Shield, Shirt, MapPin, Clock, Baby, Plus, X } from "lucide-react";
 import HeroSponsors from "@/components/HeroSponsors";
+import { ESGOTADOS, TAMANHOS, type Tamanho } from "@/lib/tamanhos";
 
-const TAMANHOS = ["P", "M", "G", "GG"] as const;
-type Tamanho = typeof TAMANHOS[number];
 
 interface FormData {
   nome: string;
@@ -671,14 +670,23 @@ export default function InscricaoPage() {
 
                 {/* Size selector */}
                 <div className="grid grid-cols-4 gap-2.5">
-                  {TAMANHOS.map((t) => (
+                  {TAMANHOS.map((t) => {
+                    const esgotado = ESGOTADOS.includes(t);
+                    return (
                     <button
                       key={t}
                       type="button"
+                      disabled={esgotado}
                       onClick={() => setTamanhoSel(t)}
-                      className="py-3.5 rounded-xl border font-cinzel font-black text-sm tracking-wider transition-all duration-300"
+                      className={`${esgotado ? "py-1.5 cursor-not-allowed" : "py-3.5"} rounded-xl border font-cinzel font-black text-sm tracking-wider transition-all duration-300`}
                       style={
-                        tamanhoSel === t
+                        esgotado
+                          ? {
+                              borderColor: "rgba(255,255,255,0.10)",
+                              color: "rgba(255,230,153,0.35)",
+                              background: "rgba(0,0,0,0.35)",
+                            }
+                          : tamanhoSel === t
                           ? {
                               borderColor: "rgba(255,51,153,0.55)",
                               color: "#ff3399",
@@ -691,9 +699,15 @@ export default function InscricaoPage() {
                             }
                       }
                     >
-                      {t}
+                      {esgotado ? (
+                        <>
+                          <span className="block line-through">{t}</span>
+                          <span className="block font-outfit font-semibold text-[10px] tracking-normal text-[#ff3399]">Esgotado</span>
+                        </>
+                      ) : t}
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
                 <p className="font-outfit text-[9px] tracking-[0.2em] text-[rgba(255,230,153,0.70)] mt-2 text-center">
                   A expectativa faz parte da experiência.

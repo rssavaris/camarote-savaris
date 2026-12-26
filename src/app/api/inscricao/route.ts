@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { avisarAdmin } from "@/lib/push";
 import { armazenamentoPronto, listarInscricoes, salvarInscricao, senhaAdminOk, type Inscricao } from "@/lib/inscricoes";
+import { ESGOTADOS, TAMANHOS as LISTA_TAMANHOS } from "@/lib/tamanhos";
 
 export const dynamic = "force-dynamic";
 
-const TAMANHOS = ["P", "M", "G", "GG"];
+const TAMANHOS: readonly string[] = LISTA_TAMANHOS;
 const txt = (v: unknown, max = 120) => String(v ?? "").trim().slice(0, max);
 const so = (v: string) => v.replace(/\D/g, "");
 
@@ -57,6 +58,8 @@ export async function POST(req: NextRequest) {
     i.criancas.some((n) => !Number.isInteger(n) || n < 0 || n > 17) ||
     (selfie && selfie.length > 400_000);
   if (faltando) return NextResponse.json({ erro: "Confere os campos obrigatórios e tenta de novo." }, { status: 400 });
+  const esgotado = [i.tamanho, i.acompanhante?.tamanho].find((t) => t && ESGOTADOS.includes(t));
+  if (esgotado) return NextResponse.json({ erro: `O tamanho ${esgotado} esgotou! Escolhe outro tamanho de abadá.` }, { status: 409 });
 
   try {
     const novo = await salvarInscricao(i, selfie);
